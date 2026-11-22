@@ -1,12 +1,11 @@
 ﻿using DonationHub.Application.Factories;
-using DonationHub.Application.Features.Auth.DTOs;
+using DonationHub.Application.Features.Auth.Login;
 using DonationHub.Application.Interfaces;
-using DonationHub.Application.Patterns;
+using DonationHub.Domain.Common;
+using DonationHub.Domain.CustomErrors;
 using DonationHub.Domain.Entities;
 using DonationHub.Infrastructure.Security;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Options;
 
 namespace DonationHub.Infrastructure.Services
@@ -15,6 +14,7 @@ namespace DonationHub.Infrastructure.Services
     {
         private readonly UserManager<ApplicationUser> userManager;
         private readonly RoleManager<IdentityRole<Guid>> roleManager;
+        private readonly SignInManager<ApplicationUser> signInManager;
         private readonly TimeProvider timeProvider;
         private readonly IGenerateJwtToken jwtToken;
         private readonly IModelFactory modelFactory;
@@ -25,6 +25,7 @@ namespace DonationHub.Infrastructure.Services
 
         public LoginService(UserManager<ApplicationUser>userManager,
                             RoleManager<IdentityRole<Guid>> roleManager, 
+                            SignInManager<ApplicationUser> signInManager,
                             TimeProvider timeProvider, 
                             IGenerateJwtToken jwtToken,
                             IModelFactory modelFactory,
@@ -35,6 +36,7 @@ namespace DonationHub.Infrastructure.Services
         {
             this.userManager = userManager;
             this.roleManager = roleManager;
+            this.signInManager = signInManager;
             this.timeProvider = timeProvider;
             this.jwtToken = jwtToken;
             this.modelFactory = modelFactory;
@@ -43,44 +45,22 @@ namespace DonationHub.Infrastructure.Services
             this.unitOfWork = unitOfWork;
             this.currentUser = currentUser;
         }
-        public async Task<GenericResult<LoginResponseDTO>> LoginAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
+        public async Task<ResultValue<LoginResponseDTO>> LoginAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
         {
-            var result = new GenericResult<LoginResponseDTO>();
-
             var user = await userManager.FindByEmailAsync(request.Email);
             if (user is null)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid credentials.";
-                return result;
-            }
+                return Result.Failure<LoginResponseDTO>(UserErrorMessages.InvalidCredentials);
 
             var valid = await userManager.CheckPasswordAsync(user, request.Password);
             if (!valid)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid credentials.";
-                return result;
-            }
+                return Result.Failure<LoginResponseDTO>(UserErrorMessages.InvalidCredentials);
 
             if (user.IsRevoked || !user.IsActive)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status403Forbidden;
-                result.Message = "This account is not allowed to sign in.";
-                return result;
-            }
+                return Result.Failure<LoginResponseDTO>(UserErrorMessages.AccountNotAllowed);
 
             // Require email confirmation
             if (!user.EmailConfirmed)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status403Forbidden;
-                result.Message = "Email not verified. Please verify your email before logging in.";
-                return result;
-            }
+                return Result.Failure<LoginResponseDTO>(UserErrorMessages.EmailNotVerified);
 
             var roles = await userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? "User";
@@ -92,45 +72,51 @@ namespace DonationHub.Infrastructure.Services
             var refreshTokenHashed = await hashing.HashTokenOrTextAsync(refreshToken, cancellationToken);
 
             var refreshEntity = modelFactory.CreateRefreshToken(user.Id.ToString(), refreshTokenHashed ?? throw new ArgumentNullException(nameof(refreshTokenHashed))
-                                                                                  , null, timeProvider.GetUtcNow().UtcDateTime.AddDays(options.Value.RefreshTokenExpiryDays));
+                                                                                  , null, timeProvider.GetUtcNow().AddDays(options.Value.RefreshTokenExpiryDays));
 
             await unitOfWork.Repository<RefreshTokens>().AddAsync(refreshEntity, cancellationToken);
             await unitOfWork.SavechangesAsync(cancellationToken);
 
-            result.IsSuccess = true;
-            result.Data = new LoginResponseDTO()
+            return Result.Success<LoginResponseDTO>(new LoginResponseDTO()
             {
                 AccessToken = access,
                 RefreshToken = $"{refreshEntity.Id}.{refreshToken}"
-            };
-            return result;
+            });
         }
 
-        public async Task<GenericResult<string>> LogoutAsync(CancellationToken cancellationToken = default)
+        public async Task<Result> LogoutAsync(string refreshToken ,
+                                              CancellationToken cancellationToken = default)
         {
-            var result = new GenericResult<string>();
+            var instance = unitOfWork.Repository<RefreshTokens>();
 
-            var currentUserId = currentUser.GetCurrentUserService();
-            if (currentUserId == default(Guid))
+            var parts = refreshToken?.Split('.', 2); ///. the first part is the id for the token
+
+            if (parts is null ||
+                         parts.Length != 2 ||
+                        !Guid.TryParse(parts[0], out var tokenId) ||
+                        string.IsNullOrWhiteSpace(parts[1]))
             {
-                result.IsSuccess = false;
-                result.Message = "The current user could not be identified.";
-                return result;
+                return Result.Failure(UserErrorMessages.InvalidRefreshToken);
             }
 
-            var userId = currentUserId.ToString();
-            var revokedAt = timeProvider.GetUtcNow().UtcDateTime;
+            var stored = await instance
+                .GetByIdAsyncWithoutTracking(t => t.Id == tokenId && !t.IsRevoked,cancellationToken);
 
-            //. avoding doing this approach using foreach or looping on the tokens that was not revoked for this user and revoke these toknes
+            if (stored is null)
+                return Result.Failure(UserErrorMessages.ExpiredRefreshToken);
+
+            var isValid = await hashing.VerifyAsync(stored.TokenHash, parts[1], cancellationToken);
+            if (!isValid)
+                return Result.Failure(UserErrorMessages.InvalidRefreshToken);
+
             await unitOfWork.Repository<RefreshTokens>()
-                                       .ExecuteEditAsync(token => token.UserId == userId && !token.IsRevoked,
+                                       .ExecuteEditAsync(token => token.UserId == currentUser.GetCurrentUserService().ToString()  
+                                                               && !token.IsRevoked,
                                                          setters => setters.SetProperty(token => token.IsRevoked, true)
-                                                                           .SetProperty(token => token.RevokedAt, revokedAt),
+                                                                           .SetProperty(token => token.RevokedAt, timeProvider.GetUtcNow().UtcDateTime),
                                                          cancellationToken);
 
-            result.IsSuccess = true;
-            result.Message = "Logged out successfully.";
-            return result;
+            return Result.Success();
         }
     }
 }

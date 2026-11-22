@@ -5,26 +5,26 @@ namespace DonationHub.Application.Factories;
 
 public sealed class ModelFactory(TimeProvider timeProvider) : IModelFactory
 {
-    //. still does not depending on the abstraction 
     public Category CreateCategory(string nameAr, string nameEn, string descriptionAr, string descriptionEn)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        return new Category
+        var now = timeProvider.GetUtcNow();
+
+        //. the constructor validates the names and descriptions
+        return new Category(nameAr, nameEn, descriptionAr, descriptionEn)
         {
-            NameAr = RequireValue(nameAr, nameof(nameAr)),
-            NameEn = RequireValue(nameEn, nameof(nameEn)),
-            DescriptionAr = RequireValue(descriptionAr, nameof(descriptionAr)),
-            DescriptionEn = RequireValue(descriptionEn, nameof(descriptionEn)),
             CreatedAt = now,
             UpdatedAt = now
         };
     }
 
-    public Campaign CreateCampaign(string titleAr, string titleEn, string? descriptionAr, string? descriptionEn, string? bannerName, 
+    public Campaign CreateCampaign(string titleAr, string titleEn, string? descriptionAr, string? descriptionEn, string? bannerName,
                 decimal goalAmount, CurrencyValues currency, DateTime endDate, Guid categoryId)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        return new Campaign(titleAr, titleEn, descriptionAr, descriptionEn, bannerName, goalAmount, currency, endDate, categoryId, now)
+        var now = timeProvider.GetUtcNow();
+
+        //. the constructor validates the titles, goal amount, end date and category id
+        return new Campaign(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
+                            goalAmount, currency, endDate, categoryId, now.UtcDateTime)
         {
             CreatedAt = now,
             UpdatedAt = now
@@ -33,24 +33,23 @@ public sealed class ModelFactory(TimeProvider timeProvider) : IModelFactory
 
     public Donation CreateDonation(decimal amount, CurrencyValues currency, Guid campaignId)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        return new Donation(amount, currency)
+        var now = timeProvider.GetUtcNow();
+
+        //. the constructor validates the amount range and the campaign id
+        return new Donation(amount, currency, campaignId)
         {
-            CampaignId = RequireId(campaignId, nameof(campaignId)),
             CreatedAt = now,
             UpdatedAt = now
         };
     }
 
-    public PaymentAttempt CreatePaymentAttempt(string checkoutSessionId, decimal amount, Guid donationId)
+    public PaymentAttempt CreatePaymentAttempt(string checkoutSessionId, decimal amount, CurrencyValues currency, Guid donationId)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        return new PaymentAttempt
+        var now = timeProvider.GetUtcNow();
+
+        //. the constructor validates the checkout session id, amount and donation id
+        return new PaymentAttempt(checkoutSessionId, amount, currency, donationId)
         {
-            StripeCheckoutSessionId = RequireValue(checkoutSessionId, nameof(checkoutSessionId)),
-            Amount = amount,
-            DonationId = RequireId(donationId, nameof(donationId)),
-            Status = PaymentAttemptStatus.Created.ToString(),
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -58,54 +57,19 @@ public sealed class ModelFactory(TimeProvider timeProvider) : IModelFactory
 
     public IdempotencyRecord CreateIdempotencyRecord(string userId, string requestHash, string responseBody, string responseStatusCode)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        return new IdempotencyRecord
-        {
-            Key = Guid.NewGuid(),
-            UserId = RequireValue(userId, nameof(userId)),
-            RequestHash = RequireValue(requestHash, nameof(requestHash)),
-            ResponseBody = RequireValue(responseBody, nameof(responseBody)),
-            ResponseStatusCode = RequireValue(responseStatusCode, nameof(responseStatusCode)),
-            CreatedAt = now,
-            UpdatedAt = now
-        };
+        //. the constructor validates the user id, hash, body and status code
+        return new IdempotencyRecord(userId, requestHash, responseBody, responseStatusCode, timeProvider.GetUtcNow());
     }
 
     public ProcessedStripeEvent CreateProcessedStripeEvent(Guid eventId, string type)
     {
-        return new ProcessedStripeEvent
-        {
-            EventId = RequireId(eventId, nameof(eventId)),
-            Type = RequireValue(type, nameof(type)),
-            ProcessedAt = timeProvider.GetUtcNow().UtcDateTime
-        };
+        //. the constructor validates the event id and type
+        return new ProcessedStripeEvent(eventId, type, timeProvider.GetUtcNow());
     }
 
-    public RefreshTokens CreateRefreshToken(string userId, string tokenHash, string? replacedByTokenId, DateTime expiresAt)
+    public RefreshTokens CreateRefreshToken(string userId, string tokenHash, string? replacedByTokenId, DateTimeOffset expiresAt)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (expiresAt <= now)
-        {
-            throw new ArgumentException("The refresh token expiry must be in the future.", nameof(expiresAt));
-        }
-
-        return new RefreshTokens
-        {
-            UserId = RequireValue(userId, nameof(userId)),
-            TokenHash = RequireValue(tokenHash, nameof(tokenHash)),
-            ReplacedByTokenId = string.IsNullOrWhiteSpace(replacedByTokenId) ? null : replacedByTokenId.Trim(),
-            CreatedAt = now,
-            ExpiresAt = expiresAt
-        };
+        //. the constructor validates the user id, hash and that the expiry is in the future
+        return new RefreshTokens(userId, tokenHash, replacedByTokenId, timeProvider.GetUtcNow(), expiresAt);
     }
-
-    private static string RequireValue(string value, string parameterName) =>
-        string.IsNullOrWhiteSpace(value)
-            ? throw new ArgumentException("A value is required.", parameterName)
-            : value.Trim();
-
-    private static Guid RequireId(Guid value, string parameterName) =>
-        value == Guid.Empty
-            ? throw new ArgumentException("A non-empty identifier is required.", parameterName)
-            : value;
 }

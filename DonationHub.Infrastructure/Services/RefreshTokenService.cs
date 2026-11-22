@@ -1,11 +1,11 @@
 ﻿
 using DonationHub.Application.Factories;
-using DonationHub.Application.Features.Auth.DTOs;
+using DonationHub.Application.Features.Auth.RefreshToken;
 using DonationHub.Application.Interfaces;
-using DonationHub.Application.Patterns;
+using DonationHub.Domain.Common;
+using DonationHub.Domain.CustomErrors;
 using DonationHub.Domain.Entities;
 using DonationHub.Infrastructure.Security;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
@@ -37,9 +37,8 @@ namespace DonationHub.Infrastructure.Services
             this.timeProvider = timeProvider;
             this.options = options;
         }
-        public async Task<GenericResult<RefreshTokenRequestDTO>> RefreshTokenAsync(RefreshTokenRequestDTO request, CancellationToken cancellationToken)
+        public async Task<ResultValue<RefreshTokenRequestDTO>> RefreshTokenAsync(RefreshTokenRequestDTO request, CancellationToken cancellationToken)
         {
-            var result = new GenericResult<RefreshTokenRequestDTO >();
             var parts = request.refreshToken?.Split('.', 2); ///. the first part is the id for the token
 
             if (parts is null ||
@@ -47,44 +46,27 @@ namespace DonationHub.Infrastructure.Services
                         !Guid.TryParse(parts[0], out var tokenId) ||
                         string.IsNullOrWhiteSpace(parts[1]))
             {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid refresh token.";
-                return result;
+                return Result.Failure<RefreshTokenRequestDTO>(UserErrorMessages.InvalidRefreshToken);
             }
 
             var stored = await unitOfWork.Repository<RefreshTokens>()
                 .GetByIdAsyncWithoutTracking(t => t.Id == tokenId, cancellationToken);
 
-            if (stored is null || stored.IsRevoked || stored.ExpiresAt < DateTime.UtcNow)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid or expired refresh token.";
-                return result;
-            }
+            if (stored is null || stored.IsRevoked || stored.ExpiresAt < timeProvider.GetUtcNow())
+                return Result.Failure<RefreshTokenRequestDTO>(UserErrorMessages.ExpiredRefreshToken);
 
             var isValid = await hashing.VerifyAsync(stored.TokenHash, parts[1], cancellationToken);
             if (!isValid)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid refresh token.";
-                return result;
-            }
+                return Result.Failure<RefreshTokenRequestDTO>(UserErrorMessages.InvalidRefreshToken);
 
-            stored.IsRevoked = true;
-            stored.RevokedAt = DateTime.UtcNow;
+            stored.Revoke(timeProvider.GetUtcNow());
 
             var user = await userManager.FindByIdAsync(stored.UserId.ToString());
             if (user is null || !user.IsActive || user.IsRevoked)
             {
                 await unitOfWork.Repository<RefreshTokens>().EditAsync(stored, cancellationToken);
                 await unitOfWork.SavechangesAsync(cancellationToken);
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status401Unauthorized;
-                result.Message = "Invalid refresh token.";
-                return result;
+                return Result.Failure<RefreshTokenRequestDTO>(UserErrorMessages.InvalidRefreshToken);
             }
 
             var roles = await userManager.GetRolesAsync(user);
@@ -93,7 +75,10 @@ namespace DonationHub.Infrastructure.Services
             var newRaw = await jwtToken.GenerateRefreshTokenAsync(user.Id.ToString(), user.Email!, user.UserName, user.FullName, role, cancellationToken);
             var hashed = await hashing.HashTokenOrTextAsync(newRaw, cancellationToken);
 
-            var newRefresh = factory.CreateRefreshToken(user.Id.ToString(), hashed, tokenId.ToString(), timeProvider.GetUtcNow().UtcDateTime.AddDays(options.Value.RefreshTokenExpiryDays));
+            var newRefresh = factory.CreateRefreshToken(user.Id.ToString(),
+                                                        hashed,
+                                                        tokenId.ToString(),
+                                                        timeProvider.GetUtcNow().AddDays(options.Value.RefreshTokenExpiryDays));
 
 
             //. First update the record of the stored refresh token or the old  refresh token as revoked 
@@ -103,12 +88,10 @@ namespace DonationHub.Infrastructure.Services
             await unitOfWork.Repository<RefreshTokens>().AddAsync(newRefresh, cancellationToken);
             await unitOfWork.SavechangesAsync(cancellationToken);
 
-            result.IsSuccess = true;
-            result.Data = new RefreshTokenRequestDTO()
+            return Result.Success<RefreshTokenRequestDTO>(new RefreshTokenRequestDTO()
             {
                 refreshToken = newRefresh.Id + "." + newRaw
-            };
-            return result;
+            });
         }
     }
 }

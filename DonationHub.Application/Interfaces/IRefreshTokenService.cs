@@ -1,11 +1,13 @@
 ﻿
-using DonationHub.Application.Features.Auth.DTOs;
-using DonationHub.Application.Patterns;
+using DonationHub.Application.Features.Auth.RefreshToken;
+using DonationHub.Domain.Common;
 
 namespace DonationHub.Application.Interfaces
 {
     public interface IRefreshTokenService
     {
-        Task<GenericResult<RefreshTokenRequestDTO>> RefreshTokenAsync(RefreshTokenRequestDTO request, CancellationToken cancellationToken);
+        Task<ResultValue<RefreshTokenRequestDTO>> RefreshTokenAsync(
+            RefreshTokenRequestDTO request,
+            CancellationToken cancellationToken);
     }
 }

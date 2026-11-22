@@ -1,15 +1,16 @@
 ﻿
-using DonationHub.Application.Features.Auth.DTOs;
-using DonationHub.Application.Patterns;
+using DonationHub.Application.Features.Auth.Login;
+using DonationHub.Domain.Common;
 
 namespace DonationHub.Application.Interfaces
 {
     public interface ILoginService
     {
-        Task<GenericResult<LoginResponseDTO>> LoginAsync(
+        Task<ResultValue<LoginResponseDTO>> LoginAsync(
             LoginRequestDTO request,
             CancellationToken cancellationToken = default);
 
-        Task<GenericResult<string>> LogoutAsync(CancellationToken cancellationToken = default);
+        Task<Result> LogoutAsync(string refreshToken,
+                                              CancellationToken cancellationToken = default);
     }
 }

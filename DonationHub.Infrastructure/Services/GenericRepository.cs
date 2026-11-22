@@ -41,6 +41,7 @@ namespace DonationHub.Infrastructure.Services
             return await query.Select(selector).FirstOrDefaultAsync(cancellationToken);
         }
 
+        //. calling the entity default as tracking 
         public async Task<TEntity?> GetTrackedAsync(Expression<Func<TEntity, bool>> predicate,
                                                     bool ignoreQueryFilters = false,
                                                     CancellationToken cancellationToken = default,
@@ -75,6 +76,9 @@ namespace DonationHub.Infrastructure.Services
                                                 Action<UpdateSettersBuilder<TEntity>> setters,
                                                 CancellationToken cancellationToken = default)
             => await dbContext.Set<TEntity>().Where(predicate).ExecuteUpdateAsync(setters, cancellationToken);
+
+        public async Task<bool> AnyAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+            => await dbContext.Set<TEntity>().AnyAsync(predicate);
 
         public async Task<(IEnumerable<TResult> Items, int TotalCount)> GetPagedAsync<TResult>(
                                               int page,

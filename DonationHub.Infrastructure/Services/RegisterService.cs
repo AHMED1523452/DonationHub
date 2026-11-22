@@ -1,9 +1,9 @@
 ﻿
-using DonationHub.Application.Features.Auth.DTOs;
+using DonationHub.Application.Features.Auth.Register;
 using DonationHub.Application.Interfaces;
-using DonationHub.Application.Patterns;
+using DonationHub.Domain.Common;
+using DonationHub.Domain.CustomErrors;
 using DonationHub.Domain.Entities;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 
@@ -30,20 +30,13 @@ namespace DonationHub.Infrastructure.Services
             this.logger = logger;
         }
 
-        public async Task<GenericResult<RegisterResponseDTO>> RegisterDonorAsync(
+        public async Task<ResultValue<RegisterResponseDTO>> RegisterDonorAsync(
             RegisterRequestDTO request,
             CancellationToken cancellationToken = default)
         {
-            var result = new GenericResult<RegisterResponseDTO>();
-
             var existing = await userManager.FindByEmailAsync(request.Email);
             if (existing is not null)
-            {
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status409Conflict;
-                result.Message = "Email already registered.";
-                return result;
-            }
+                return Result.Failure<RegisterResponseDTO>(UserErrorMessages.EmailAlreadyExist);
 
             var user = new ApplicationUser
             {
@@ -57,10 +50,12 @@ namespace DonationHub.Infrastructure.Services
             var create = await userManager.CreateAsync(user, request.Password);
             if (!create.Succeeded)
             {
-                //. returning the description if the process not completed
-                result.IsSuccess = false;
-                result.Message = string.Join(";", create.Errors.Select(e => e.Description));
-                return result;
+                //. logging the identity errors and returning the unified message
+                logger.LogWarning("Creating the user {Email} failed: {Errors}",
+                                  request.Email,
+                                  string.Join("; ", create.Errors.Select(e => e.Description)));
+
+                return Result.Failure<RegisterResponseDTO>(UserErrorMessages.InvalidSomethingOccurred);
             }
 
             //.Validation for existing role or not
@@ -68,18 +63,18 @@ namespace DonationHub.Infrastructure.Services
             {
                 logger.LogError("The role not found.");
                 await userManager.DeleteAsync(user);
-                result.IsSuccess = false;
-                result.Message = $"The role is not configured.";
-                return result;
+                return Result.Failure<RegisterResponseDTO>(UserErrorMessages.RoleNotConfigured);
             }
 
             var roleResult = await userManager.AddToRoleAsync(user, "Donor");
             if (!roleResult.Succeeded)
             {
                 await userManager.DeleteAsync(user);
-                result.IsSuccess = false;
-                result.Message = string.Join(";", roleResult.Errors.Select(e => e.Description));
-                return result;
+                logger.LogWarning("Assigning the Donor role to {Email} failed: {Errors}",
+                                  request.Email,
+                                  string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+
+                return Result.Failure<RegisterResponseDTO>(UserErrorMessages.InvalidSomethingOccurred);
             }
 
             var accessToken = await jwtToken.GenerateAccessTokenAsync(user.Id.ToString(),
@@ -92,22 +87,16 @@ namespace DonationHub.Infrastructure.Services
             {
                 logger.LogError("Acess token wasn't created successfully.");
                 await userManager.DeleteAsync(user);
-                result.IsSuccess = false;
-                result.StatusCode = StatusCodes.Status500InternalServerError;
-                result.Message = $"Acess token wasn't created successfully.";
-                return result;
+                return Result.Failure<RegisterResponseDTO>(UserErrorMessages.AccessTokenNotCreated);
             }
 
-            result.IsSuccess = true;
-            result.Message = "If the email you provided exists, a verification code has been sent. Please check your inbox.";
-            result.Data = new RegisterResponseDTO()
+            return Result.Success<RegisterResponseDTO>(new RegisterResponseDTO()
             {
                 Email = request.Email,
                 UserName = request.UserName,
                 FullName = request.FullName,
                 AccessToken = accessToken
-            };
-            return result;
+            });
         }
     }
 }

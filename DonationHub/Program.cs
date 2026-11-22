@@ -12,6 +12,7 @@ using Microsoft.OpenApi;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using DonationHub.ExcecptionHandler;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -91,6 +92,13 @@ builder.Services.AddControllers()
                 .AddJsonOptions(options =>
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+//. Registering the Exception Handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+//. Registeration for the IResultErrorHandler and ResultErrorHandler
+builder.Services.AddScoped<IResultErrorHandler, ResultErrorHandler>();
+
 var app = builder.Build();
 
 await DatabaseSeeder.SeedAsync(app.Services, app.Configuration);
@@ -107,7 +115,10 @@ if (app.Environment.IsDevelopment())
         options.WithOpenApiRoutePattern("/swagger/v1/swagger.json")); //. we will use scalar to test the APIs
 }
 
+
 app.UseMiddleware<GlobalExceptionMiddleware>();
+
+app.UseExceptionHandler();
 
 app.UseRouting();
 app.UseAuthentication();

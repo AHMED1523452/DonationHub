@@ -21,6 +21,9 @@ namespace DonationHub.Application.Interfaces
                                        CancellationToken cancellationToken = default,
                                        params Expression<Func<TEntity, object?>>[]? includes);
 
+        Task<bool> AnyAsync(Expression<Func<TEntity, bool>> predicate, 
+                            CancellationToken cancellationToken = default);
+
         Task<int> CountAsync(Expression<Func<TEntity, bool>> predicate,
                              CancellationToken cancellationToken = default);
 

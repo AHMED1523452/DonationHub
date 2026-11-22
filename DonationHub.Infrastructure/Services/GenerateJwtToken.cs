@@ -31,7 +31,6 @@ namespace DonationHub.Infrastructure.Services
         {
             new(JwtRegisteredClaimNames.Sub, Id),
             new(JwtRegisteredClaimNames.Email, Email),
-            new(JwtRegisteredClaimNames.Email,UserName),
             new(JwtRegisteredClaimNames.Name, FullName),
             new(ClaimTypes.NameIdentifier, Id)
         };

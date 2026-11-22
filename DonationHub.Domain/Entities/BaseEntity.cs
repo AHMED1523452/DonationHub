@@ -3,8 +3,8 @@ namespace DonationHub.Domain.Entities
 {
     public class BaseEntity
     {
-        public DateTime CreatedAt { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset UpdatedAt { get; set; }
         public Guid CreatedByUserId { get; set; }
         public string CreatedByIP { get; set; }
         public bool IsArchieved { get; set; } = false;

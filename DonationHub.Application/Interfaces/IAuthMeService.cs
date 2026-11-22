@@ -1,11 +1,11 @@
 ﻿
-using DonationHub.Application.Features.Auth.DTOs;
-using DonationHub.Application.Patterns;
+using DonationHub.Application.Features.Auth.AuthMe;
+using DonationHub.Domain.Common;
 
 namespace DonationHub.Application.Interfaces
 {
     public interface IAuthMeService
     {
-        Task<GenericResult<UserProfileResponseDTO>> Profile(CancellationToken cancellationToken = default);
+        Task<ResultValue<UserProfileResponseDTO>> Profile(CancellationToken cancellationToken = default);
     }
 }

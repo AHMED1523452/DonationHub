@@ -1,31 +1,35 @@
-﻿
-using DonationHub.Application.Interfaces;
+using DonationHub.Domain.Common;
 using DonationHub.Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DonationHub.Domain.Entities
 {
-    public class Campaign : BaseEntity, ISoftDeletable
+    public class Campaign : SoftDeletable
     {
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public Guid Id { get; private set; }
-        public string TitleAr { get; private set; }
-        public string TitleEn { get; private set; }
+        //. null-forgiving here is only for the EF private constructor, every other path goes through the public one
+        public string TitleAr { get; private set; } = null!;
+        public string TitleEn { get; private set; } = null!;
         public string? DescriptionAr { get; private set; }
         public string? DescriptionEn { get; private set; }
-        public Money GoalAmount { get; private set; }
+        public Money GoalAmount { get; private set; } = null!;
         public decimal RaisedAmount { get; private set; }
         public DateTime EndDate { get; private set; }
         public string? BannerName { get; private set; }
-        public string Status { get; private set; }
-        public byte[] RowVersion { get; private set; } //. will be created automatic from SQL server
+        public string Status { get; private set; } = null!;
+        [Timestamp]
+        public byte[] RowVersion { get; private set; } = null!; //. will be created automatic from SQL server
         public Guid CategoryId { get; private set; }
         [ForeignKey("CategoryId")]
         public Category? Category { get; private set; }
-        public bool IsDeleted { get ; set ; }
-        public DateTime? DeletedAt { get ; set ; }
 
-        public ICollection<Donation> Donations = new List<Donation>();
+        public ICollection<Donation> Donations { get; private set; } = new List<Donation>();
+
+        //. a completed or expired campaign is in its final state and can't be edited anymore 
+        public bool IsFinalState => Status == CampaignStatus.Completed.ToString()
+                                    || Status == CampaignStatus.Expired.ToString();
 
         private Campaign() { }
 
@@ -40,37 +44,86 @@ namespace DonationHub.Domain.Entities
                         Guid categoryId,
                         DateTime utcNow)
         {
-            TitleAr = string.IsNullOrWhiteSpace(titleAr)
-                ? throw new ArgumentException("Title (AR) is required.", nameof(titleAr))
-                : titleAr.Trim();
+            SetDetails(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
+                       goalAmount, currency, endDate, categoryId, utcNow);
 
-            TitleEn = string.IsNullOrWhiteSpace(titleEn)
-                ? throw new ArgumentException("Title (EN) is required.", nameof(titleEn))
-                : titleEn.Trim();
-
-            CategoryId = categoryId == Guid.Empty
-                ? throw new ArgumentException("Category is required.", nameof(categoryId))
-                : categoryId;
-
-            GoalAmount = new Money(goalAmount, currency);
-
-            EndDate = endDate <= utcNow ?
-                    throw new ArgumentException("Invalid End date. ")
-                    : endDate;
-
-            DescriptionAr = descriptionAr;
-            DescriptionEn = descriptionEn;
-            BannerName = bannerName;
             RaisedAmount = 0m;
             Status = CampaignStatus.Active.ToString();
         }
 
-        public void ChangeEndDate(decimal goalAmount, CurrencyValues currency, DateTime endDate)
+        //. the campaign details are always changed through the domain so the rules are not skipped by the handlers
+        public void Update(string titleAr,
+                           string titleEn,
+                           string? descriptionAr,
+                           string? descriptionEn,
+                           string? bannerName,
+                           decimal goalAmount,
+                           CurrencyValues currency,
+                           DateTime endDate,
+                           Guid categoryId,
+                           DateTime utcNow)
         {
+            if (IsFinalState)
+                throw new InvalidOperationException("A campaign in a final state can't be modified.");
+
+            SetDetails(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
+                       goalAmount, currency, endDate, categoryId, utcNow);
+        }
+
+        //. donations raise the collected amount, and a campaign that reaches its goal is completed
+        public void RecordDonation(decimal amount)
+        {
+            if (IsFinalState)
+                throw new InvalidOperationException("A campaign in a final state can't receive donations.");
+
+            if (amount <= 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Donation amount must be greater than 0.");
+
+            RaisedAmount += amount;
+
+            if (RaisedAmount >= GoalAmount.Amount)
+                ChangeStatus(CampaignStatus.Completed);
+        }
+
+        //. used by the donations and payments flow when the campaign is completed or expired
+        public void ChangeStatus(CampaignStatus status)
+        {
+            //. best practice 
+            if (!Enum.IsDefined(status))
+                throw new ArgumentOutOfRangeException(nameof(status), status, "Campaign status is not supported.");
+
+            Status = status.ToString();
+        }
+
+  
+        private void SetDetails(string titleAr,
+                                string titleEn,
+                                string? descriptionAr,
+                                string? descriptionEn,
+                                string? bannerName,
+                                decimal goalAmount,
+                                CurrencyValues currency,
+                                DateTime endDate,
+                                Guid categoryId,
+                                DateTime utcNow)
+        {
+            TitleAr = Guard.Text(titleAr, nameof(titleAr));
+            TitleEn = Guard.Text(titleEn, nameof(titleEn));
+            DescriptionAr = string.IsNullOrWhiteSpace(descriptionAr) ? null : descriptionAr.Trim();
+            DescriptionEn = string.IsNullOrWhiteSpace(descriptionEn) ? null : descriptionEn.Trim();
+            BannerName = string.IsNullOrWhiteSpace(bannerName) ? null : bannerName.Trim();
+
+            if (goalAmount < RaisedAmount)
+                throw new ArgumentOutOfRangeException(nameof(goalAmount), goalAmount,
+                                                      "The goal amount can't be lower than the amount already raised.");
+
             GoalAmount = new Money(goalAmount, currency);
 
-            EndDate = endDate <= DateTime.UtcNow ? throw new ArgumentException("Invaid end date.")
-                                   : endDate;
+            EndDate = endDate <= utcNow
+                ? throw new ArgumentOutOfRangeException(nameof(endDate), endDate, "The campaign end date must be in the future.")
+                : endDate;
+
+            CategoryId = Guard.Id(categoryId, nameof(categoryId));
         }
     }
 }
