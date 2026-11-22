@@ -13,6 +13,7 @@ public class CreateCampaignHandlerTests
     private readonly FakeUnitOfWork unitOfWork = new();
     private readonly FixedTimeProvider clock = new(TestData.Now);
 
+    //. Create a new object of the Create Campaign handler to be used 
     private CreateCampaignHandler Handler() => new(unitOfWork, new ModelFactory(clock), clock);
 
     //. the category must exist; 12. a valid command adds the campaign once
