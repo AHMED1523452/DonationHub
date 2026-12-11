@@ -22,6 +22,8 @@ namespace DonationHub.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("DonationReceiptSequence");
+
             modelBuilder.Entity("DonationHub.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -167,6 +169,9 @@ namespace DonationHub.Infrastructure.Migrations
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("RaisedAmount")
                         .ValueGeneratedOnAdd()
@@ -321,9 +326,9 @@ namespace DonationHub.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<decimal?>("ReceiptNumber")
-                        .HasPrecision(20)
-                        .HasColumnType("decimal(20,0)");
+                    b.Property<string>("ReceiptNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -338,6 +343,10 @@ namespace DonationHub.Infrastructure.Migrations
                     b.HasIndex("CampaignId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ReceiptNumber")
+                        .IsUnique()
+                        .HasFilter("[ReceiptNumber] IS NOT NULL");
 
                     b.ToTable("Donations", null, t =>
                         {

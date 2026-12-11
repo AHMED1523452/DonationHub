@@ -1,11 +1,19 @@
 ﻿using DonationHub.Application.CustomErrors;
 using DonationHub.Domain.Common;
+using DonationHub.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DonationHub.ExcecptionHandler
 {
     public class ResultErrorHandler : IResultErrorHandler
     {
+        private readonly IAppLocalizer localizer;
+
+        public ResultErrorHandler(IAppLocalizer localizer)
+        {
+            this.localizer = localizer;
+        }
+
         public IActionResult Handle(HttpContext context, Result result)
         {
             //. A successful result is not an error, so it can't be converted
@@ -18,13 +26,14 @@ namespace DonationHub.ExcecptionHandler
             if (error is ValidationErrors validation)
                 return CreateValidationProblem(context, validation);
 
-            var (statusCode, title) = MapError(error.Type);
+            var statusCode = GetStatusCode(error.Type);
+            var title = localizer.Get(GetTitleKey(error.Type));
 
             var problem = new ProblemDetails
             {
                 Title = title,
                 Status = statusCode,
-                Detail = error.Description,
+                Detail = localizer.Get(error.LocalizationKey ?? error.Code, error.MessageArguments ?? []),
                 Instance = context.Request.Path
             };
 
@@ -40,14 +49,16 @@ namespace DonationHub.ExcecptionHandler
         }
 
         //. Validation response built with the standard ValidationProblemDetails
-        private static IActionResult CreateValidationProblem(HttpContext context, ValidationErrors validation)
+        private IActionResult CreateValidationProblem(HttpContext context, ValidationErrors validation)
         {
             var problem = new ValidationProblemDetails(
-                validation.Errors.ToDictionary(op => op.Key, op => op.Value))
+                validation.Errors.ToDictionary(
+                    item => item.Key,
+                    item => item.Value.Select(message => localizer.Get(message)).ToArray()))
             {
-                Title = "Validation Error",
+                Title = localizer.Get("ValidationError"),
                 Status = StatusCodes.Status400BadRequest,
-                Detail = validation.Description,
+                Detail = localizer.Get(validation.LocalizationKey ?? validation.Code),
                 Instance = context.Request.Path
             };
 
@@ -62,35 +73,32 @@ namespace DonationHub.ExcecptionHandler
             };
         }
 
-        //. Dynamic usage for the status and title
-        public static (int StatusCode, string Title) MapError(ErrorTypes? type = default)
+        private static int GetStatusCode(ErrorTypes? type)
         {
             return type switch
             {
-                ErrorTypes.Validation =>
-                    (StatusCodes.Status400BadRequest, "Validation Error"),
-
-                ErrorTypes.BadRequest =>
-                    (StatusCodes.Status400BadRequest, "Bad Request"),
-
-                ErrorTypes.NotFound =>
-                    (StatusCodes.Status404NotFound, "Not Found"),
-
-                ErrorTypes.Conflict =>
-                    (StatusCodes.Status409Conflict, "Conflict"),
-
-                ErrorTypes.Unauthorized =>
-                    (StatusCodes.Status401Unauthorized, "Unauthorized"),
-
-                ErrorTypes.Forbidden =>
-                    (StatusCodes.Status403Forbidden, "Forbidden"),
-
-                ErrorTypes.Failure =>
-                    (StatusCodes.Status400BadRequest, "Failure"),
-
-                _ =>
-                    (StatusCodes.Status500InternalServerError, "Internal Server Error")
+                ErrorTypes.Validation or ErrorTypes.BadRequest or ErrorTypes.Failure => StatusCodes.Status400BadRequest,
+                ErrorTypes.NotFound => StatusCodes.Status404NotFound,
+                ErrorTypes.Conflict => StatusCodes.Status409Conflict,
+                ErrorTypes.Unauthorized => StatusCodes.Status401Unauthorized,
+                ErrorTypes.Forbidden => StatusCodes.Status403Forbidden,
+                ErrorTypes.UnProcessableEntity => StatusCodes.Status422UnprocessableEntity,
+                _ => StatusCodes.Status500InternalServerError
             };
         }
+
+        private static string GetTitleKey(ErrorTypes? type)
+            => type switch
+            {
+                ErrorTypes.Validation => "ValidationError",
+                ErrorTypes.BadRequest => "BadRequest",
+                ErrorTypes.NotFound => "NotFound",
+                ErrorTypes.Conflict => "Conflict",
+                ErrorTypes.Unauthorized => "Unauthorized",
+                ErrorTypes.Forbidden => "Forbidden",
+                ErrorTypes.UnProcessableEntity => "UnprocessableEntity",
+                ErrorTypes.Failure => "Failure",
+                _ => "InternalServerError"
+            };
     }
 }

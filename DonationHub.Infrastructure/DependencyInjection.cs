@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using DonationHub.Application.Options;
 
 namespace DonationHub.Infrastructure;
 
@@ -18,6 +19,45 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        //. Validation on the settings of the cache options
+        services.AddOptions<CacheOptions>()
+            .Bind(configuration.GetSection(CacheOptions.SectionName))
+            .Validate(options => options.AbsoluteExpirationMinutes > 0
+                              && options.SlidingExpirationMinutes > 0
+                              && options.SlidingExpirationMinutes <= options.AbsoluteExpirationMinutes,
+                      "Cache expiration values must be positive and sliding expiration cannot exceed absolute expiration.")
+            .ValidateOnStart();
+
+        //. Configuration with CacheOptions and Redis section in appsettings.json
+        var cacheOptions = configuration.GetSection(CacheOptions.SectionName)
+                                        .Get<CacheOptions>() ?? new CacheOptions();
+
+        //. Validation on the provider if the porvider redis --> Registeration for redis
+        if (string.Equals(cacheOptions.Provider, "Redis", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(cacheOptions.RedisConnection))
+                throw new InvalidOperationException("Cache:RedisConnection is required when Cache:Provider is Redis.");
+
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = cacheOptions.RedisConnection;
+                options.InstanceName = cacheOptions.InstanceName;
+            });
+            services.AddSingleton<ICacheService, DistributedCacheService>();
+        }
+        else if (string.Equals(cacheOptions.Provider, "Memory", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddMemoryCache();
+            services.AddSingleton<ICacheService, MemoryCacheService>();
+        }
+        else
+            throw new InvalidOperationException("Cache:Provider must be either 'Memory' or 'Redis'.");
+
+        services.AddScoped<ICampaignCacheInvalidator, CampaignCacheInvalidator>();
+        services.AddScoped<IDonationCacheInvalidator, DonationCacheInvalidator>();
+
+
         services.AddTransient<IHashingService, HashingService>();
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IRegisterService, RegisterService>();
@@ -26,6 +66,7 @@ public static class DependencyInjection
         services.AddTransient<IRefreshTokenService, RefreshTokenService>();
         services.AddTransient<ICreateAdminOrStaffService, CreateAdminOrStaffService>();
 
+        services.AddSingleton<IAppLocalizer, AppLocalizer>();
         services.AddScoped<SavingChagnesInterception>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
@@ -46,7 +87,7 @@ public static class DependencyInjection
             options.Password.RequireLowercase = true;
             options.Password.RequireUppercase = true;
 
-            options.User.RequireUniqueEmail = true; ///. Unique email   
+            options.User.RequireUniqueEmail = true; ///. Unique email
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>().AddDefaultTokenProviders();
 
         services.AddTransient<IGenerateJwtToken, GenerateJwtToken>();

@@ -9,10 +9,12 @@ namespace DonationHub.Application.Features.Category.GetCategories
     public class GetCategoriesHandler : IRequestHandler<GetCategoriesQuery, PaginatedResult<CategoryResponseDTO>>
     {
         private readonly IUnitOfWork unitOfWork;
+        private readonly IAppLocalizer localizer;
 
-        public GetCategoriesHandler(IUnitOfWork unitOfWork)
+        public GetCategoriesHandler(IUnitOfWork unitOfWork, IAppLocalizer localizer)
         {
             this.unitOfWork = unitOfWork;
+            this.localizer = localizer;
         }
 
         public async Task<PaginatedResult<CategoryResponseDTO>> Handle(GetCategoriesQuery request,
@@ -45,7 +47,7 @@ namespace DonationHub.Application.Features.Category.GetCategories
                 totalCount,
                 request.Page,
                 request.PageSize,
-                "Categories retrieved successfully.");
+                localizer.Get("CategoriesRetrievedSuccessfully"));
         }
     }
 

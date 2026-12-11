@@ -7,5 +7,7 @@ namespace DonationHub.Application.Patterns
         public int PageSize { get; init; }
         public int TotalCount { get; init; }
         public int TotalPages { get; init; }
+        public bool HasNextPage  => Page < TotalPages;
+        public bool HasPreviousPage => Page > 1;
     }
 }

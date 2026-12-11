@@ -9,7 +9,8 @@ namespace DonationHub.Domain.Entities
     {
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public Guid Id { get; private set; }
-        //. null-forgiving here is only for the EF private constructor, every other path goes through the public one
+        public Guid OwnerId { get; private set; } //. required
+
         public string TitleAr { get; private set; } = null!;
         public string TitleEn { get; private set; } = null!;
         public string? DescriptionAr { get; private set; }
@@ -27,7 +28,7 @@ namespace DonationHub.Domain.Entities
 
         public ICollection<Donation> Donations { get; private set; } = new List<Donation>();
 
-        //. a completed or expired campaign is in its final state and can't be edited anymore 
+        //. a completed or expired campaign is in its final state and can't be edited anymore
         public bool IsFinalState => Status == CampaignStatus.Completed.ToString()
                                     || Status == CampaignStatus.Expired.ToString();
 
@@ -42,10 +43,11 @@ namespace DonationHub.Domain.Entities
                         CurrencyValues currency,
                         DateTime endDate,
                         Guid categoryId,
-                        DateTime utcNow)
+                        DateTime utcNow,
+                        Guid ownerId)
         {
             SetDetails(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
-                       goalAmount, currency, endDate, categoryId, utcNow);
+                       goalAmount, currency, endDate, categoryId, utcNow, ownerId);
 
             RaisedAmount = 0m;
             Status = CampaignStatus.Active.ToString();
@@ -61,41 +63,39 @@ namespace DonationHub.Domain.Entities
                            CurrencyValues currency,
                            DateTime endDate,
                            Guid categoryId,
-                           DateTime utcNow)
+                           DateTime utcNow,
+                           Guid ownerId)
         {
             if (IsFinalState)
                 throw new InvalidOperationException("A campaign in a final state can't be modified.");
 
             SetDetails(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
-                       goalAmount, currency, endDate, categoryId, utcNow);
+                       goalAmount, currency, endDate, categoryId, utcNow, ownerId);
         }
 
         //. donations raise the collected amount, and a campaign that reaches its goal is completed
         public void RecordDonation(decimal amount)
         {
-            if (IsFinalState)
-                throw new InvalidOperationException("A campaign in a final state can't receive donations.");
-
             if (amount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(amount), amount, "Donation amount must be greater than 0.");
 
             RaisedAmount += amount;
 
-            if (RaisedAmount >= GoalAmount.Amount)
+            if (!IsFinalState && RaisedAmount >= GoalAmount.Amount)
                 ChangeStatus(CampaignStatus.Completed);
         }
 
         //. used by the donations and payments flow when the campaign is completed or expired
         public void ChangeStatus(CampaignStatus status)
         {
-            //. best practice 
+            //. best practice
             if (!Enum.IsDefined(status))
                 throw new ArgumentOutOfRangeException(nameof(status), status, "Campaign status is not supported.");
 
             Status = status.ToString();
         }
 
-  
+
         private void SetDetails(string titleAr,
                                 string titleEn,
                                 string? descriptionAr,
@@ -105,7 +105,8 @@ namespace DonationHub.Domain.Entities
                                 CurrencyValues currency,
                                 DateTime endDate,
                                 Guid categoryId,
-                                DateTime utcNow)
+                                DateTime utcNow,
+                                Guid ownerId)
         {
             TitleAr = Guard.Text(titleAr, nameof(titleAr));
             TitleEn = Guard.Text(titleEn, nameof(titleEn));
@@ -124,6 +125,7 @@ namespace DonationHub.Domain.Entities
                 : endDate;
 
             CategoryId = Guard.Id(categoryId, nameof(categoryId));
+            OwnerId = Guard.Id(ownerId, nameof(ownerId));
         }
     }
 }

@@ -1,6 +1,7 @@
 using DonationHub.Application.Behaviours;
 using DonationHub.Application.Factories;
 using DonationHub.Application.Features.Auth.Register;
+using DonationHub.Application.Interfaces;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +16,9 @@ public static class DependencyInjection
         services.AddSingleton<IModelFactory, ModelFactory>();
 
         // FluentValidation
-        services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>(
+        services.AddValidatorsFromAssemblyContaining<RegisterCommandValidator>(
             includeInternalTypes: true);
+
 
         // MediatR + Validation Behavior
         services.AddMediatR(configuration =>

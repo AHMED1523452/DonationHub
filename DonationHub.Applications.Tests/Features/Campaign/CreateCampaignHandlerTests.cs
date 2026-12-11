@@ -12,9 +12,11 @@ public class CreateCampaignHandlerTests
 {
     private readonly FakeUnitOfWork unitOfWork = new();
     private readonly FixedTimeProvider clock = new(TestData.Now);
+    private readonly FakeCurrentUserService currentUser = new();
+    private readonly FakeCampaignCacheInvalidator cacheInvalidator = new();
 
     //. Create a new object of the Create Campaign handler to be used 
-    private CreateCampaignHandler Handler() => new(unitOfWork, new ModelFactory(clock), clock);
+    private CreateCampaignHandler Handler() => new(unitOfWork, new ModelFactory(clock), clock, currentUser, cacheInvalidator);
 
     //. the category must exist; 12. a valid command adds the campaign once
     [Fact]
@@ -47,6 +49,7 @@ public class CreateCampaignHandlerTests
 
         var campaign = Assert.Single(unitOfWork.Repository<CampaignEntity>().Items);
         Assert.Equal("New campaign", campaign.TitleEn);
+        Assert.Equal(currentUser.GetCurrentUserService(), campaign.OwnerId);
         Assert.Equal(campaign.Id, result.Value.Id);
         Assert.Equal(0m, result.Value.ProgressPercent);
         Assert.Equal(30, result.Value.DaysLeft);

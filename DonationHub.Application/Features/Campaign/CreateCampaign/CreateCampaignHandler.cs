@@ -14,14 +14,20 @@ namespace DonationHub.Application.Features.Campaign.CreateCampaign
         private readonly IUnitOfWork unitOfWork;
         private readonly IModelFactory modelFactory;
         private readonly TimeProvider timeProvider;
+        private readonly ICurrentUserService userService;
+        private readonly ICampaignCacheInvalidator campaignCacheInvalidator;
 
         public CreateCampaignHandler(IUnitOfWork unitOfWork,
                                      IModelFactory modelFactory,
-                                     TimeProvider timeProvider)
+                                     TimeProvider timeProvider,
+                                     ICurrentUserService userService,
+                                     ICampaignCacheInvalidator campaignCacheInvalidator)
         {
             this.unitOfWork = unitOfWork;
             this.modelFactory = modelFactory;
             this.timeProvider = timeProvider;
+            this.userService = userService;
+            this.campaignCacheInvalidator = campaignCacheInvalidator;
         }
 
         public async Task<ResultValue<CampaignResponseDTO>> Handle(CreateCampaignCommand request,
@@ -37,7 +43,7 @@ namespace DonationHub.Application.Features.Campaign.CreateCampaign
             //. the campaign must belong to an existing (not deleted and active) category
             var category = await unitOfWork.Repository<CategoryEntity>()
                                             .GetByIdAsyncWithoutTracking(category => category.Id == requestDTO.CategoryId,
-                                                                         cancellationToken); 
+                                                                         cancellationToken);
 
             if (category is null)
                 return Result.Failure<CampaignResponseDTO>(CategoryErrorMessages.NotFound);
@@ -55,6 +61,7 @@ namespace DonationHub.Application.Features.Campaign.CreateCampaign
             if (duplicate is not null)
                 return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.AlreadyExists);
 
+
             //. the campaign is always created through the factory (the factory owns the timestamps)
             var campaign = modelFactory.CreateCampaign(titleAr,
                                                        titleEn,
@@ -64,10 +71,12 @@ namespace DonationHub.Application.Features.Campaign.CreateCampaign
                                                        requestDTO.GoalAmount,
                                                        requestDTO.Currency,
                                                        requestDTO.EndDate,
-                                                       category.Id);
+                                                       category.Id,
+                                                       userService.GetCurrentUserService()); //. Owner Id
 
             await repository.AddAsync(campaign, cancellationToken);
             await unitOfWork.SavechangesAsync(cancellationToken);
+            await campaignCacheInvalidator.InvalidateCampaignAsync(campaign.Id, campaign.OwnerId, cancellationToken);
 
             return Result.Success<CampaignResponseDTO>(
                 CampaignResponseDTO.From(campaign, category).WithMetrics(utcNow));

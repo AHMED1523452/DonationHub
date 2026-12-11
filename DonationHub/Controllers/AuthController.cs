@@ -1,4 +1,4 @@
-﻿
+using Asp.Versioning;
 using DonationHub.Application.Features.Auth.AuthMe;
 using DonationHub.Application.Features.Auth.CreateAdminOrStaff;
 using DonationHub.Application.Features.Auth.Login;
@@ -10,11 +10,13 @@ using DonationHub.ExcecptionHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DonationHub.Controllers
 {
     [ApiController]
-    [Route("api/v1/auth")]
+    [Route("api/v{version:apiVersion}/auth")]
+    [ApiVersion("1.0")]
     [Produces("application/json")]
     public class AuthController : ControllerBase
     {
@@ -29,6 +31,7 @@ namespace DonationHub.Controllers
 
         [HttpPost("register")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [ProducesResponseType(typeof(ResultValue<RegisterResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -66,6 +69,7 @@ namespace DonationHub.Controllers
 
         [HttpPost("login")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [ProducesResponseType(typeof(ResultValue<LoginResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -100,6 +104,7 @@ namespace DonationHub.Controllers
 
         [HttpPost("refresh-token")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [ProducesResponseType(typeof(ResultValue<RefreshTokenRequestDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

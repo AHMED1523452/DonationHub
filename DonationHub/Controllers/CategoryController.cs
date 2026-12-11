@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using DonationHub.Application.Features.Category.CreateCategory;
 using DonationHub.Application.Features.Category.DeleteCategory;
 using DonationHub.Application.Features.Category.GetCategories;
@@ -13,7 +14,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace DonationHub.Controllers
 {
     [ApiController]
-    [Route("api/v1/categories")]
+    [Route("api/v{version:apiVersion}/categories")]
+    [ApiVersion("1.0")]
     [Produces("application/json")]
     public class CategoryController : ControllerBase
     {

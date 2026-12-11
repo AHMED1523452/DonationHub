@@ -8,6 +8,7 @@ public sealed class DonationConfiguration : BaseEntityConfiguration<Donation>
 {
     public override void Configure(EntityTypeBuilder<Donation> builder)
     {
+        //. Validation on the setting values that will be uploaded in db
         builder.ToTable("Donations", table =>
             table.HasCheckConstraint("CK_Donations_Amount_Range", "[Amount] >= 1.00 AND [Amount] <= 10000.00"));
 
@@ -29,10 +30,16 @@ public sealed class DonationConfiguration : BaseEntityConfiguration<Donation>
         builder.Property(donation => donation.Status).HasMaxLength(50).IsRequired();
         builder.Property(donation => donation.FailureReason).HasMaxLength(500);
 
-        builder.Property(donation => donation.ReceiptNumber).HasPrecision(20, 0);
+        builder.Property(donation => donation.ReceiptNumber).HasMaxLength(30);
+
+        builder.HasIndex(donation => donation.ReceiptNumber)
+               .IsUnique()
+               .HasFilter("[ReceiptNumber] IS NOT NULL");
 
         builder.Property(donation => donation.ReceiptFileName).HasMaxLength(255);
+
         builder.HasIndex(donation => donation.CampaignId);
+
         builder.HasQueryFilter(donation => !donation.IsDeleted && donation.IsActive && !donation.IsArchieved);
 
         builder.HasOne(donation => donation.Campaign)

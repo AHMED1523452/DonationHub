@@ -1,6 +1,8 @@
 using DonationHub.Application.Features.Campaign.DeleteCampaign;
 using DonationHub.Applications.Tests.TestSupport;
 using DonationHub.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Moq;
 using CampaignEntity = DonationHub.Domain.Entities.Campaign;
 using CategoryEntity = DonationHub.Domain.Entities.Category;
 using DonationEntity = DonationHub.Domain.Entities.Donation;
@@ -11,6 +13,9 @@ public class DeleteCampaignHandlerTests
 {
     private readonly FakeUnitOfWork unitOfWork = new();
     private readonly FixedTimeProvider clock = new(TestData.Now);
+    private readonly FakeCurrentUserService currentUser = new();
+    private readonly Mock<IAuthorizationService> authorization = new();
+    private readonly FakeCampaignCacheInvalidator cacheInvalidator = new();
     private readonly CampaignEntity campaign;
 
     public DeleteCampaignHandlerTests()
@@ -22,7 +27,7 @@ public class DeleteCampaignHandlerTests
         unitOfWork.Repository<CampaignEntity>().Seed(campaign);
     }
 
-    private DeleteCampaignHandler Handler() => new(unitOfWork, clock);
+    private DeleteCampaignHandler Handler() => new(unitOfWork, clock, authorization.Object, currentUser, cacheInvalidator);
 
     [Fact]
     public async Task Handle_WhenTheCampaignHasDonations_ReturnsCampaignConflict()

@@ -14,6 +14,11 @@ namespace DonationHub.Infrastructure.Services
         {
             this.accessor = accessor;
         }
+
+        public ClaimsPrincipal User =>
+              accessor.HttpContext?.User ??
+                            new ClaimsPrincipal();
+
         public Guid GetCurrentUserService()
         {
             var userId = accessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -1,7 +1,7 @@
 namespace DonationHub.Domain.Common
 {
     //. Shared guard clauses used by the entity constructors
-    internal static class Guard
+    public static class Guard
     {
         public static string Text(string? value, string parameterName) =>
             string.IsNullOrWhiteSpace(value)

@@ -1,5 +1,6 @@
 ﻿using DonationHub.Application.Interfaces;
 using DonationHub.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace DonationHub.Infrastructure.Services
 {
@@ -31,5 +32,10 @@ namespace DonationHub.Infrastructure.Services
 
         public async Task<int> SavechangesAsync(CancellationToken cancellationToken = default)
             => await dbContext.SaveChangesAsync();
+
+        public async Task<long> NextReceiptSequenceAsync(CancellationToken cancellationToken = default)
+            => await dbContext.Database
+                              .SqlQuery<long>($"SELECT NEXT VALUE FOR {AppDbContext.ReceiptSequenceName} AS [Value]")
+                              .SingleAsync(cancellationToken);
     }
 }

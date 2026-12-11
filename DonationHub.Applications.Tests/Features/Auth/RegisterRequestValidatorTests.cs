@@ -5,7 +5,7 @@ namespace DonationHub.Applications.Tests.Features.Auth;
 
 public class RegisterRequestValidatorTests
 {
-    private readonly RegisterRequestValidator validator = new();
+    private readonly RegisterCommandValidator validator = new();
 
     //. Creating a moq with test values to be tested 
     private static RegisterRequestDTO Request(string password, string? confirmPassword = null) =>
@@ -28,9 +28,10 @@ public class RegisterRequestValidatorTests
     [InlineData("")]               //. empty
     public void Validate_WhenThePasswordBreaksThePolicy_ReturnsAPasswordError(string password)
     {
-        var result = validator.Validate(Request(password));
+        //. the validator works on the command, so the request is wrapped first
+        var result = validator.Validate(new RegisterCommand(Request(password)));
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, error => error.PropertyName == nameof(RegisterRequestDTO.Password));
+        Assert.Contains(result.Errors, error => error.PropertyName.EndsWith(nameof(RegisterRequestDTO.Password)));
     }
 }

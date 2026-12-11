@@ -10,8 +10,11 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public int DisposeCount { get; private set; }
 
-    //. set this to simulate the database rejecting the save (for example a row version race)
+    //. set this to simulate the database rejecting every save (for example a row version race)
     public Exception? SaveException { get; set; }
+
+    //. queued failures are thrown one per save, so a retry can succeed on the next attempt
+    public Queue<Exception> PendingSaveFailures { get; } = new();
 
     public FakeRepository<TEntity> Repository<TEntity>() where TEntity : class
     {
@@ -30,10 +33,16 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     {
         SaveCount++;
 
+        if (PendingSaveFailures.Count > 0)
+            return Task.FromException<int>(PendingSaveFailures.Dequeue());
+
         return SaveException is not null
             ? Task.FromException<int>(SaveException)
             : Task.FromResult(1);
     }
+
+    public Task<long> NextReceiptSequenceAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(1L);
 
     public void Dispose() => DisposeCount++;
 }

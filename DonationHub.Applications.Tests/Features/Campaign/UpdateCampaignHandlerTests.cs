@@ -1,6 +1,9 @@
 using DonationHub.Application.Features.Campaign.UpdateCampaign;
 using DonationHub.Applications.Tests.TestSupport;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Moq;
+using System.Security.Claims;
 using CampaignEntity = DonationHub.Domain.Entities.Campaign;
 using CategoryEntity = DonationHub.Domain.Entities.Category;
 
@@ -10,15 +13,24 @@ public class UpdateCampaignHandlerTests
 {
     private readonly FakeUnitOfWork unitOfWork = new();
     private readonly FixedTimeProvider clock = new(TestData.Now);
+    private readonly FakeCurrentUserService currentUser = new();
+    private readonly Mock<IAuthorizationService> authorization = new();
+    private readonly FakeCampaignCacheInvalidator cacheInvalidator = new();
     private readonly CategoryEntity category;
 
     public UpdateCampaignHandlerTests()
     {
         category = TestData.NewCategory();
         unitOfWork.Repository<CategoryEntity>().Seed(category);
+
+        //. the ownership policy belongs to the api pipeline, so only its success is stubbed here
+        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(),
+                                                              It.IsAny<object>(),
+                                                              It.IsAny<string>()))
+                     .ReturnsAsync(AuthorizationResult.Success());
     }
 
-    private UpdateCampaignHandler Handler() => new(unitOfWork, clock);
+    private UpdateCampaignHandler Handler() => new(unitOfWork, clock, currentUser, authorization.Object, cacheInvalidator);
 
     private CampaignEntity SeedCampaign(decimal goalAmount = 1000m)
     {

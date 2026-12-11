@@ -1,17 +1,20 @@
 using DonationHub.Domain.CustomErrors;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using DonationHub.Application.Interfaces;
 
 namespace DonationHub.ExcecptionHandler
 {
     public class GlobalExceptionHandler : IExceptionHandler
     {
-        private ILogger<GlobalExceptionHandler> logger;
+        private readonly ILogger<GlobalExceptionHandler> logger;
+        private readonly IAppLocalizer localizer;
 
 
-        public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+        public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IAppLocalizer localizer)
         {
             this.logger = logger;
+            this.localizer = localizer;
         }
 
         //. so this functionality is to handle the unexpected exceptions that the result logic didn't handle 
@@ -32,8 +35,8 @@ namespace DonationHub.ExcecptionHandler
                                 httpContext,
                                 StatusCodes.Status409Conflict,
                                 CampaignErrorMessages.ConcurrencyConflict.Code,
-                                "Conflict",
-                                CampaignErrorMessages.ConcurrencyConflict.Description);
+                                localizer.Get("Conflict"),
+                                localizer.Get(CampaignErrorMessages.ConcurrencyConflict.LocalizationKey!));
                 return true;
             }
 
@@ -46,8 +49,8 @@ namespace DonationHub.ExcecptionHandler
                             httpContext,
                             StatusCodes.Status500InternalServerError,
                             "InternalServerError",
-                            "Internal Server Error",
-                            "An unexpected error occurred. Please try again later.");
+                            localizer.Get("InternalServerError"),
+                            localizer.Get("UnexpectedError"));
             return true;
         }
     }

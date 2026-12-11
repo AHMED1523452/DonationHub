@@ -51,6 +51,7 @@ namespace DonationHub.Application.Features.Campaign.GetCampaignById
             if (string.IsNullOrWhiteSpace(acceptLanguage))
                 return false;
 
+            //. Splitting  the Accept-Language header by commas and semicolons to get the first language preference
             var first = acceptLanguage.Split(',')[0].Split(';')[0].Trim();
 
             return first.StartsWith("ar", StringComparison.OrdinalIgnoreCase);

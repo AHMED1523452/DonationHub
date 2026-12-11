@@ -21,7 +21,8 @@ public class CampaignTests
             CurrencyValues.EGP,
             endDate ?? UtcNow.AddDays(30),
             Guid.NewGuid(),
-            UtcNow);
+            UtcNow,
+            Guid.NewGuid());
 
     //. the goal amount must be greater than zero
     //. checkig throwing 
@@ -64,7 +65,8 @@ public class CampaignTests
                                   CurrencyValues.EGP,
                                   UtcNow.AddDays(60),
                                   campaign.CategoryId,
-                                  UtcNow));
+                                  UtcNow,
+                                  campaign.OwnerId));
 
         Assert.Contains("final state", exception.Message); //. the exception message must be contained the final state as words
     }

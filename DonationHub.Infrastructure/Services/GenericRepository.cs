@@ -6,7 +6,8 @@ using System.Linq.Expressions;
 
 namespace DonationHub.Infrastructure.Services
 {
-    public class GenericRepository<TEntity> : IGenericRepository<TEntity> where TEntity : class
+    public class GenericRepository<TEntity> : IGenericRepository<TEntity>
+                                            where TEntity : class
     {
         private readonly AppDbContext dbContext;
 
@@ -23,7 +24,7 @@ namespace DonationHub.Infrastructure.Services
            => await dbContext.Set<TEntity>().AsQueryable().AsNoTracking().FirstOrDefaultAsync(predicate, cancellationToken);
 
         public async Task<TResult?> GetByIdAsyncWithTracking<TResult>(Expression<Func<TEntity, bool>> predicate,
-                                                            Expression<Func<TEntity,TResult>> selector, 
+                                                            Expression<Func<TEntity,TResult>> selector,
                                                             CancellationToken cancellationToken = default,
                                                             params Expression<Func<TEntity, object?>>[]? includes)
         {
@@ -41,7 +42,7 @@ namespace DonationHub.Infrastructure.Services
             return await query.Select(selector).FirstOrDefaultAsync(cancellationToken);
         }
 
-        //. calling the entity default as tracking 
+        //. calling the entity default as tracking
         public async Task<TEntity?> GetTrackedAsync(Expression<Func<TEntity, bool>> predicate,
                                                     bool ignoreQueryFilters = false,
                                                     CancellationToken cancellationToken = default,
@@ -67,9 +68,9 @@ namespace DonationHub.Infrastructure.Services
                                           CancellationToken cancellationToken = default)
             => await dbContext.Set<TEntity>().CountAsync(predicate, cancellationToken);
 
-        public async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default) 
+        public async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default)
                             => await dbContext.Set<TEntity>().AddAsync(entity);
-        public async Task EditAsync(TEntity entity, CancellationToken cancellationToken = default) 
+        public async Task EditAsync(TEntity entity, CancellationToken cancellationToken = default)
                             => dbContext.Set<TEntity>().Update(entity);
 
         public async Task<int> ExecuteEditAsync(Expression<Func<TEntity, bool>> predicate,
@@ -95,10 +96,13 @@ namespace DonationHub.Infrastructure.Services
                 throw new ArgumentNullException(nameof(selector), "Selector must be provided for paged queries.");
 
             IQueryable<TEntity> query = dbContext.Set<TEntity>();
+            //. We will not use this include word due to we will use the Selector for selecting the DTOs or specified columns
             if (includes != null && includes.Length > 0)
             {
                 foreach (var include in includes)
                 {
+                    //. first we will include (join in query of db) and we will load it to filter (not best practice)
+                    //. Second if there are more than one query we will execute it with separated queries in db
                     query = query.Include(include).AsSplitQuery();
                 }
             }
@@ -112,12 +116,16 @@ namespace DonationHub.Infrastructure.Services
                 {
                     if (prop.PropertyType == typeof(string))
                     {
+                        //. intializing this query to be dealed with
                         MemberExpression member = Expression.Property(parameter, prop);
-                        //. The Array must be existed here  (don't  forget) 
-                        //. Try to create function like the Contains function that existing in string functions 
+                        //. The Array must be existed here  (don't  forget)
+                        //. Try to create function like the Contains function that existing in string functions
                         //. and we will search about the SearchTerm that existing as parameter
                         MethodCallExpression contains =
-                         Expression.Call(member, typeof(string).GetMethod("Contains", new[] { typeof(string) })!, Expression.Constant(searchTerm));
+                         Expression.Call(member, typeof(string).GetMethod("Contains",
+                                              new[] { typeof(string) })!,
+                                              Expression.Constant(searchTerm)); //. to be like that x => x.Name.Contains(SearchTerm (not static value or direct value))
+
                         searchExpr = searchExpr == null ? contains : Expression.OrElse(searchExpr, contains);
                     }
                 }
@@ -140,27 +148,28 @@ namespace DonationHub.Infrastructure.Services
                 var prop = typeof(TEntity).GetProperty(orderBy);
                 if (prop != null)
                 {
-                    //.1-using Expression tree for creating a new paramter with the smae type of the entity
+                    //.1- using Expression tree for creating a new paramter with the smae type of the entity
                     //.2- if the boolean value is still false call the function Order by descending if not call normal order by function
-                    //.3- the function will be called from the Querable built in class 
+                    //.3- the function will be called from the Querable built in class
                     var param = Expression.Parameter(typeof(TEntity), "x");
                     var body = Expression.Property(param, prop);
-                    var lambda = Expression.Lambda(body, param);
-                    var methodName = orderByDescending ? "OrderByDescending" : "OrderBy";
-                    var resultExpr = Expression.Call(typeof(Queryable), methodName,
+                    var lambda = Expression.Lambda(body, param); //. x => x.Name , for example
+                    var methodName = orderByDescending ? "OrderByDescending" : "OrderBy"; //. variable carrying method name
+                    var resultExpr = Expression.Call(typeof(Queryable), //. this method name (in db)
+                                                     methodName,
                                                      new Type[] { typeof(TEntity), prop.PropertyType },
                                                      query.Expression, Expression.Quote(lambda));
                     query = query.Provider.CreateQuery<TEntity>(resultExpr);
                 }
             }
 
-            //. if greater than 0 take it and deal with 
+            //. if greater than 0 take it and deal with
             if (pageSize > 0)
             {
                 query = query.Skip((page - 1) * pageSize).Take(pageSize);
             }
 
-            //. if not ignore it 
+            //. if not ignore it
             var projected = query.AsNoTracking().Select(selector);
             var items = await projected.ToListAsync(cancellationToken);
             return (items, totalCount);

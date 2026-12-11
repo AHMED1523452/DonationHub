@@ -1,6 +1,8 @@
 using DonationHub.Application.Interfaces;
+using DonationHub.Application.Features.Campaign;
 using DonationHub.Domain.Common;
 using DonationHub.Domain.CustomErrors;
+using DonationHub.Domain.Enums;
 using MediatR;
 using CampaignEntity = DonationHub.Domain.Entities.Campaign;
 
@@ -10,16 +12,27 @@ namespace DonationHub.Application.Features.Campaign.GetCampaignById
     {
         private readonly IUnitOfWork unitOfWork;
         private readonly TimeProvider timeProvider;
+        private readonly ICacheService cache;
 
-        public GetCampaignByIdHandler(IUnitOfWork unitOfWork, TimeProvider timeProvider)
+        //. the endpoint is anonymous, so a public campaign is readable by anyone
+        public GetCampaignByIdHandler(IUnitOfWork unitOfWork,
+                                      TimeProvider timeProvider,
+                                      ICacheService cache)
         {
             this.unitOfWork = unitOfWork;
             this.timeProvider = timeProvider;
+            this.cache = cache;
         }
 
         public async Task<ResultValue<CampaignLocalizedResponseDTO>> Handle(GetCampaignByIdQuery request,
                                                                             CancellationToken cancellationToken)
         {
+            var language = CampaignCacheKeys.Language(request.AcceptLanguage);
+            var cacheKey = CampaignCacheKeys.Detail(request.Id, language);
+            var cachedCampaign = await cache.GetAsync<CampaignLocalizedResponseDTO>(cacheKey, cancellationToken);
+            if (cachedCampaign is not null)
+                return Result.Success(cachedCampaign);
+
             var campaign = await unitOfWork.Repository<CampaignEntity>()
                                             .GetByIdAsyncWithTracking(
                                                 campaign => campaign.Id == request.Id,
@@ -31,7 +44,9 @@ namespace DonationHub.Application.Features.Campaign.GetCampaignById
 
             campaign.WithMetrics(timeProvider.GetUtcNow().UtcDateTime);
 
-            return Result.Success(CampaignLocalizedResponseDTO.From(campaign, request.AcceptLanguage));
+            var response = CampaignLocalizedResponseDTO.From(campaign, request.AcceptLanguage);
+            await cache.SetAsync(cacheKey, response, cancellationToken);
+            return Result.Success(response);
         }
     }
 }

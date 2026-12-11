@@ -1,4 +1,3 @@
-﻿
 using DonationHub.Domain.Common;
 using DonationHub.Domain.Enums;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -10,17 +9,16 @@ namespace DonationHub.Domain.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public Guid Id { get; private set; }
         public Money Amount { get; private set; } = null!;
-
-        //.There is a validation for this property for if the status is completed or succeeded 
-        //. that's meaning can't be transfered or be pending (but will be done in handler after get the existed record)
         public string Status { get; private set; } = null!;
         public DateTime? CompleteAt { get; set; }
         public string? FailureReason { get; set; }
-        public decimal? ReceiptNumber { get; set; }
+        public string? ReceiptNumber { get; private set; }
         public string? ReceiptFileName { get; set; }
         public Guid CampaignId { get; private set; }
         [ForeignKey("CampaignId")]
         public Campaign? Campaign { get; set; }
+
+        public bool IsPending => Status == DonationStatus.Pending.ToString();
 
         private Donation() { }
 
@@ -32,7 +30,23 @@ namespace DonationHub.Domain.Entities
 
             Amount = new Money(donationAmount, currency);
             CampaignId = Guard.Id(campaignId, nameof(campaignId));
-            Status = DonationStatus.Pending.ToString();
+            Status = DonationStatus.Pending.ToString(); //. as default value
+        }
+
+        public void MarkSucceeded(DateTime utcNow, string receiptNumber)
+        {
+            if (!IsPending)
+                throw new InvalidOperationException("Only a pending donation can be marked as succeeded.");
+
+            if (string.IsNullOrWhiteSpace(receiptNumber))
+                throw new ArgumentException("A receipt number is required.", nameof(receiptNumber));
+
+            if (utcNow == default)
+                throw new ArgumentOutOfRangeException(nameof(utcNow), utcNow, "The completion time is required.");
+
+            Status = DonationStatus.Succeeded.ToString();
+            CompleteAt = utcNow;
+            ReceiptNumber = receiptNumber.Trim();
         }
     }
 }

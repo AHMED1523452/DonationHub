@@ -8,6 +8,8 @@ namespace DonationHub.Infrastructure.Persistence
 {
     public class AppDbContext : IdentityDbContext<ApplicationUser,IdentityRole<Guid>, Guid>
     {
+        public const string ReceiptSequenceName = "DonationReceiptSequence";
+
         private readonly IConfiguration _configuration;
 
         public AppDbContext(DbContextOptions<AppDbContext> options,
@@ -30,6 +32,10 @@ namespace DonationHub.Infrastructure.Persistence
 
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+            modelBuilder.HasSequence<long>(ReceiptSequenceName)
+                        .StartsAt(1)
+                        .IncrementsBy(1);
 
             modelBuilder.Entity<IdentityRole<Guid>>()
                         .HasData(GetSeedRoles());

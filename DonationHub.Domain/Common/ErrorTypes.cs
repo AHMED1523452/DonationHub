@@ -8,6 +8,9 @@
         NotFound,
         Conflict,
         Unauthorized,
-        Forbidden
+        Forbidden,
+        PayloadTooLarge, //. 413
+        TooManyRequests,  //. 429
+        UnProcessableEntity //. 422
     }
 }

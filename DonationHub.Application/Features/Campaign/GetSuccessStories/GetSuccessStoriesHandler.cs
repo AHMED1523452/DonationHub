@@ -11,11 +11,15 @@ namespace DonationHub.Application.Features.Campaign.GetSuccessStories
     {
         private readonly IUnitOfWork unitOfWork;
         private readonly TimeProvider timeProvider;
+        private readonly IAppLocalizer localizer;
 
-        public GetSuccessStoriesHandler(IUnitOfWork unitOfWork, TimeProvider timeProvider)
+        public GetSuccessStoriesHandler(IUnitOfWork unitOfWork,
+                                        TimeProvider timeProvider,
+                                        IAppLocalizer localizer)
         {
             this.unitOfWork = unitOfWork;
             this.timeProvider = timeProvider;
+            this.localizer = localizer;
         }
 
         public async Task<PaginatedResult<CampaignLocalizedResponseDTO>> Handle(GetSuccessStoriesQuery request,
@@ -43,7 +47,7 @@ namespace DonationHub.Application.Features.Campaign.GetSuccessStories
                 totalCount,
                 request.Page,
                 request.PageSize,
-                "Success stories retrieved successfully.");
+                localizer.Get("SuccessStoriesRetrievedSuccessfully"));
         }
 
         //. Another mapping to the Campaign Localized Response DTO
@@ -57,11 +61,11 @@ namespace DonationHub.Application.Features.Campaign.GetSuccessStories
                 .ToList();
         }
 
-        private static PaginatedResult<CampaignLocalizedResponseDTO> InvalidPaging()
+        private PaginatedResult<CampaignLocalizedResponseDTO> InvalidPaging()
             => new()
             {
                 IsSuccess = false,
-                Message = "The page number must be greater than zero and the page size must be between 1 and 100."
+                Message = localizer.Get("InvalidPagination")
             };
     }
 }

@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- 
+		Microsoft ResX Schema
+
+		Version 1.3
+
+		The primary goals of this format is to allow a simple XML format 
+		that is mostly human readable. The generation and parsing of the 
+		various data types are done through the TypeConverter classes 
+		associated with the data types.
+
+		Example:
+
+		... ado.net/XML headers & schema ...
+		<resheader name="resmimetype">text/microsoft-resx</resheader>
+		<resheader name="version">1.3</resheader>
+		<resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+		<resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+		<data name="Name1">this is my long string</data>
+		<data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+		<data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+			[base64 mime encoded serialized .NET Framework object]
+		</data>
+		<data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+			[base64 mime encoded string representing a byte array form of the .NET Framework object]
+		</data>
+
+		There are any number of "resheader" rows that contain simple 
+		name/value pairs.
+
+		Each data row contains a name, and value. The row also contains a 
+		type or mimetype. Type corresponds to a .NET class that support 
+		text/value conversion through the TypeConverter architecture. 
+		Classes that don't support this are serialized and stored with the 
+		mimetype set.
+
+		The mimetype is used for serialized objects, and tells the 
+		ResXResourceReader how to depersist the object. This is currently not 
+		extensible. For a given mimetype the value must be set accordingly:
+
+		Note - application/x-microsoft.net.object.binary.base64 is the format 
+		that the ResXResourceWriter will generate, however the reader can 
+		read any of the formats listed below.
+
+		mimetype: application/x-microsoft.net.object.binary.base64
+		value   : The object must be serialized with 
+			: System.Serialization.Formatters.Binary.BinaryFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.soap.base64
+		value   : The object must be serialized with 
+			: System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.bytearray.base64
+		value   : The object must be serialized into a byte array 
+			: using a System.ComponentModel.TypeConverter
+			: and then encoded with base64 encoding.
+	-->
+	
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>1.3</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+  <data name="CampaignsRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع الحملات بنجاح.</value></data>
+  <data name="YourCampaignsRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع حملاتك بنجاح.</value></data>
+  <data name="SuccessStoriesRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع قصص النجاح بنجاح.</value></data>
+  <data name="CategoriesRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع الفئات بنجاح.</value></data>
+  <data name="DonationsRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع التبرعات بنجاح.</value></data>
+  <data name="YourDonationsRetrievedSuccessfully" xml:space="preserve"><value>تم استرجاع تبرعاتك بنجاح.</value></data>
+  <data name="InvalidPagination" xml:space="preserve"><value>يجب أن يكون رقم الصفحة أكبر من صفر، وأن يتراوح حجم الصفحة بين 1 و100.</value></data>
+  <data name="ValidationError" xml:space="preserve"><value>خطأ في التحقق من صحة البيانات</value></data>
+  <data name="ValidationFailed" xml:space="preserve"><value>يوجد خطأ واحد أو أكثر في البيانات المدخلة.</value></data>
+  <data name="BadRequest" xml:space="preserve"><value>طلب غير صالح</value></data>
+  <data name="NotFound" xml:space="preserve"><value>غير موجود</value></data>
+  <data name="Conflict" xml:space="preserve"><value>تعارض</value></data>
+  <data name="Unauthorized" xml:space="preserve"><value>غير مصرح</value></data>
+  <data name="Forbidden" xml:space="preserve"><value>ممنوع</value></data>
+  <data name="UnprocessableEntity" xml:space="preserve"><value>تعذر معالجة الطلب</value></data>
+  <data name="Failure" xml:space="preserve"><value>فشل</value></data>
+  <data name="InternalServerError" xml:space="preserve"><value>خطأ داخلي في الخادم</value></data>
+  <data name="UnexpectedError" xml:space="preserve"><value>حدث خطأ غير متوقع. يُرجى المحاولة مرة أخرى لاحقًا.</value></data>
+  <data name="CampaignNotFound" xml:space="preserve"><value>الحملة غير موجودة.</value></data>
+  <data name="CampaignAlreadyExists" xml:space="preserve"><value>توجد حملة بالعنوان العربي أو الإنجليزي نفسه.</value></data>
+  <data name="CampaignCannotBeDeleted" xml:space="preserve"><value>لا يمكن حذف هذه الحملة لوجود تبرعات مرتبطة بها.</value></data>
+  <data name="CampaignEndDateInPast" xml:space="preserve"><value>يجب أن يكون تاريخ انتهاء الحملة في المستقبل.</value></data>
+  <data name="CampaignGoalBelowRaised" xml:space="preserve"><value>لا يمكن أن يكون الهدف أقل من المبلغ الذي جُمع بالفعل.</value></data>
+  <data name="CampaignNotActive" xml:space="preserve"><value>لا يمكن تعديل حملة وصلت إلى حالة نهائية.</value></data>
+  <data name="CampaignConcurrencyConflict" xml:space="preserve"><value>عُدّلت الحملة بواسطة طلب آخر. أعد تحميلها ثم حاول مجددًا.</value></data>
+  <data name="CampaignNotAcceptingDonations" xml:space="preserve"><value>الحملة غير نشطة أو انتهى تاريخها، لذلك لا تقبل التبرعات.</value></data>
+  <data name="CategoryNotFound" xml:space="preserve"><value>الفئة غير موجودة.</value></data>
+  <data name="CategoryAlreadyExists" xml:space="preserve"><value>توجد فئة بالاسم العربي أو الإنجليزي نفسه.</value></data>
+  <data name="CategoryCannotBeDeactivated" xml:space="preserve"><value>لا يمكن إيقاف هذه الفئة لأنها مرتبطة بحملات.</value></data>
+  <data name="CategoryHasCampaigns" xml:space="preserve"><value>لا يمكن حذف هذه الفئة لأنها مرتبطة بحملات.</value></data>
+  <data name="DonationNotFound" xml:space="preserve"><value>التبرع غير موجود.</value></data>
+  <data name="DonationInvalidState" xml:space="preserve"><value>يمكن تسجيل نجاح التبرع إذا كانت حالته معلّقة فقط.</value></data>
+  <data name="DonationAmountOutOfRange" xml:space="preserve"><value>يجب أن يتراوح مبلغ التبرع بين {0:0.00} و{1:N2}.</value></data>
+  <data name="UserNotFound" xml:space="preserve"><value>المستخدم غير موجود.</value></data>
+  <data name="UserNameAlreadyTaken" xml:space="preserve"><value>اسم المستخدم مستخدم بالفعل.</value></data>
+  <data name="EmailAlreadyExists" xml:space="preserve"><value>البريد الإلكتروني مسجل بالفعل.</value></data>
+  <data name="RoleNotConfigured" xml:space="preserve"><value>الدور المطلوب غير مُعدّ.</value></data>
+  <data name="UserCreationFailed" xml:space="preserve"><value>تعذر إنشاء المستخدم.</value></data>
+  <data name="UserNotAuthenticated" xml:space="preserve"><value>لم تتم مصادقة المستخدم.</value></data>
+  <data name="CurrentUserNotIdentified" xml:space="preserve"><value>تعذر تحديد المستخدم الحالي.</value></data>
+  <data name="InvalidCredentials" xml:space="preserve"><value>بيانات تسجيل الدخول غير صحيحة.</value></data>
+  <data name="AccountNotAllowed" xml:space="preserve"><value>لا يُسمح لهذا الحساب بتسجيل الدخول.</value></data>
+  <data name="EmailNotVerified" xml:space="preserve"><value>لم يتم التحقق من البريد الإلكتروني. تحقّق منه قبل تسجيل الدخول.</value></data>
+  <data name="AccessTokenNotCreated" xml:space="preserve"><value>تعذر إنشاء رمز الوصول.</value></data>
+  <data name="InvalidRefreshToken" xml:space="preserve"><value>رمز التحديث غير صالح.</value></data>
+  <data name="ExpiredRefreshToken" xml:space="preserve"><value>رمز التحديث غير صالح أو منتهي الصلاحية.</value></data>
+  <data name="Email format is not valid." xml:space="preserve"><value>تنسيق البريد الإلكتروني غير صالح.</value></data>
+  <data name="Email is required." xml:space="preserve"><value>البريد الإلكتروني مطلوب.</value></data>
+  <data name="Email must not exceed 256 characters." xml:space="preserve"><value>يجب ألا يتجاوز البريد الإلكتروني 256 حرفًا.</value></data>
+  <data name="Full name is required." xml:space="preserve"><value>الاسم الكامل مطلوب.</value></data>
+  <data name="Full name must not exceed 200 characters." xml:space="preserve"><value>يجب ألا يتجاوز الاسم الكامل 200 حرف.</value></data>
+  <data name="Password confirmation does not match the password." xml:space="preserve"><value>تأكيد كلمة المرور غير مطابق لكلمة المرور.</value></data>
+  <data name="Password confirmation is required." xml:space="preserve"><value>تأكيد كلمة المرور مطلوب.</value></data>
+  <data name="Password is required." xml:space="preserve"><value>كلمة المرور مطلوبة.</value></data>
+  <data name="Password must be at least 8 characters." xml:space="preserve"><value>يجب ألا تقل كلمة المرور عن 8 أحرف.</value></data>
+  <data name="Password must contain at least one digit." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.</value></data>
+  <data name="Password must contain at least one lowercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل.</value></data>
+  <data name="Password must contain at least one uppercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل.</value></data>
+  <data name="Preferred language must be either en or ar." xml:space="preserve"><value>يجب أن تكون اللغة المفضلة en أو ar.</value></data>
+  <data name="Refresh token is required." xml:space="preserve"><value>رمز التحديث مطلوب.</value></data>
+  <data name="Role is required." xml:space="preserve"><value>الدور مطلوب.</value></data>
+  <data name="Role must be either Admin or CampaignManager." xml:space="preserve"><value>يجب أن يكون الدور Admin أو CampaignManager.</value></data>
+  <data name="The Arabic description is required." xml:space="preserve"><value>الوصف باللغة العربية مطلوب.</value></data>
+  <data name="The Arabic description must not exceed 1000 characters." xml:space="preserve"><value>يجب ألا يتجاوز الوصف العربي 1000 حرف.</value></data>
+  <data name="The Arabic description must not exceed 4000 characters." xml:space="preserve"><value>يجب ألا يتجاوز الوصف العربي 4000 حرف.</value></data>
+  <data name="The Arabic name is required." xml:space="preserve"><value>الاسم باللغة العربية مطلوب.</value></data>
+  <data name="The Arabic name must not exceed 100 characters." xml:space="preserve"><value>يجب ألا يتجاوز الاسم العربي 100 حرف.</value></data>
+  <data name="The Arabic title is required." xml:space="preserve"><value>العنوان باللغة العربية مطلوب.</value></data>
+  <data name="The Arabic title must not exceed 200 characters." xml:space="preserve"><value>يجب ألا يتجاوز العنوان العربي 200 حرف.</value></data>
+  <data name="The banner name must not exceed 255 characters." xml:space="preserve"><value>يجب ألا يتجاوز اسم الصورة 255 حرفًا.</value></data>
+  <data name="The campaign id is required." xml:space="preserve"><value>معرّف الحملة مطلوب.</value></data>
+  <data name="The campaign identifier is required." xml:space="preserve"><value>معرّف الحملة مطلوب.</value></data>
+  <data name="The campaign payload is required." xml:space="preserve"><value>بيانات الحملة مطلوبة.</value></data>
+  <data name="The campaign row version is required." xml:space="preserve"><value>إصدار سجل الحملة مطلوب.</value></data>
+  <data name="The category identifier is required." xml:space="preserve"><value>معرّف الفئة مطلوب.</value></data>
+  <data name="The category payload is required." xml:space="preserve"><value>بيانات الفئة مطلوبة.</value></data>
+  <data name="The currency is not supported." xml:space="preserve"><value>العملة غير مدعومة.</value></data>
+  <data name="The donation id is required." xml:space="preserve"><value>معرّف التبرع مطلوب.</value></data>
+  <data name="The donation payload is required." xml:space="preserve"><value>بيانات التبرع مطلوبة.</value></data>
+  <data name="The English description is required." xml:space="preserve"><value>الوصف باللغة الإنجليزية مطلوب.</value></data>
+  <data name="The English description must not exceed 1000 characters." xml:space="preserve"><value>يجب ألا يتجاوز الوصف الإنجليزي 1000 حرف.</value></data>
+  <data name="The English description must not exceed 4000 characters." xml:space="preserve"><value>يجب ألا يتجاوز الوصف الإنجليزي 4000 حرف.</value></data>
+  <data name="The English name is required." xml:space="preserve"><value>الاسم باللغة الإنجليزية مطلوب.</value></data>
+  <data name="The English name must not exceed 100 characters." xml:space="preserve"><value>يجب ألا يتجاوز الاسم الإنجليزي 100 حرف.</value></data>
+  <data name="The English title is required." xml:space="preserve"><value>العنوان باللغة الإنجليزية مطلوب.</value></data>
+  <data name="The English title must not exceed 200 characters." xml:space="preserve"><value>يجب ألا يتجاوز العنوان الإنجليزي 200 حرف.</value></data>
+  <data name="The from date must be before the to date." xml:space="preserve"><value>يجب أن يسبق تاريخ البداية تاريخ النهاية.</value></data>
+  <data name="The goal amount must be greater than zero." xml:space="preserve"><value>يجب أن يكون مبلغ الهدف أكبر من صفر.</value></data>
+  <data name="The page number must be greater than zero." xml:space="preserve"><value>يجب أن يكون رقم الصفحة أكبر من صفر.</value></data>
+  <data name="The page size must be between 1 and 100." xml:space="preserve"><value>يجب أن يتراوح حجم الصفحة بين 1 و100.</value></data>
+  <data name="The search term must not exceed 200 characters." xml:space="preserve"><value>يجب ألا يتجاوز نص البحث 200 حرف.</value></data>
+  <data name="The status filter is not a valid donation status." xml:space="preserve"><value>مرشح الحالة ليس حالة تبرع صالحة.</value></data>
+  <data name="User name can contain letters, digits and underscores only." xml:space="preserve"><value>يمكن أن يحتوي اسم المستخدم على أحرف وأرقام وشرطة سفلية فقط.</value></data>
+  <data name="User name is required." xml:space="preserve"><value>اسم المستخدم مطلوب.</value></data>
+  <data name="User name must be at least 3 characters." xml:space="preserve"><value>يجب ألا يقل اسم المستخدم عن 3 أحرف.</value></data>
+  <data name="User name must not exceed 50 characters." xml:space="preserve"><value>يجب ألا يتجاوز اسم المستخدم 50 حرفًا.</value></data>
+</root>

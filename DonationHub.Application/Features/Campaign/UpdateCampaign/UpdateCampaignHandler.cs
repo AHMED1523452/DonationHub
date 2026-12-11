@@ -2,7 +2,9 @@ using DonationHub.Application.Features.Campaign.GetCampaignById;
 using DonationHub.Application.Interfaces;
 using DonationHub.Domain.Common;
 using DonationHub.Domain.CustomErrors;
+using DonationHub.Domain.Enums;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using CampaignEntity = DonationHub.Domain.Entities.Campaign;
 using CategoryEntity = DonationHub.Domain.Entities.Category;
@@ -13,11 +15,21 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
     {
         private readonly IUnitOfWork unitOfWork;
         private readonly TimeProvider timeProvider;
+        private readonly ICurrentUserService userService;
+        private readonly IAuthorizationService authService;
+        private readonly ICampaignCacheInvalidator campaignCacheInvalidator;
 
-        public UpdateCampaignHandler(IUnitOfWork unitOfWork, TimeProvider timeProvider)
+        public UpdateCampaignHandler(IUnitOfWork unitOfWork,
+                                     TimeProvider timeProvider,
+                                     ICurrentUserService userService,
+                                     IAuthorizationService _authService,
+                                     ICampaignCacheInvalidator campaignCacheInvalidator)
         {
             this.unitOfWork = unitOfWork;
             this.timeProvider = timeProvider;
+            this.userService = userService;
+            authService = _authService;
+            this.campaignCacheInvalidator = campaignCacheInvalidator;
         }
 
         public async Task<ResultValue<CampaignResponseDTO>> Handle(UpdateCampaignCommand request,
@@ -48,8 +60,8 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
             if (requestDTO.GoalAmount < campaign.RaisedAmount)
                 return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.GoalBelowRaised);
 
-            //. this is the first change for the current row version that existing in the database 
-            //. validating if the row version is null or not if null that's meaning that there is a logic error 
+            //. this is the first change for the current row version that existing in the database
+            //. validating if the row version is null or not if null that's meaning that there is a logic error
             //. a stale RowVersion means another writer saved first (Campaign.ConcurrencyConflict)
             if (requestDTO.RowVersion is null || !campaign.RowVersion.SequenceEqual(requestDTO.RowVersion)) //. row version creation should in sequence and that's meaning that there is a validation here
                 return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.ConcurrencyConflict);
@@ -61,11 +73,11 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
             if (category is null)
                 return Result.Failure<CampaignResponseDTO>(CategoryErrorMessages.NotFound);
 
-            //. remove the spaces before and after the text 
+            //. remove the spaces before and after the text
             var titleAr = requestDTO.TitleAr.Trim();
             var titleEn = requestDTO.TitleEn.Trim();
 
-            //. without tracking to avoid uploading the data in memory 
+            //. without tracking to avoid uploading the data in memory
             var duplicate = await repository.GetByIdAsyncWithoutTracking(
                 campaign => campaign.Id != request.Id
                             && (campaign.TitleAr == titleAr || campaign.TitleEn == titleEn),
@@ -73,6 +85,14 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
 
             if (duplicate is not null)
                 return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.AlreadyExists);
+
+            var authValidation = await authService.AuthorizeAsync(userService.User,
+                                                                  campaign, Policies.CampaignOwner.ToString());
+
+            if(!authValidation.Succeeded)
+            {
+                return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.NotFound);
+            }
 
             //. the update rules (goal not below the raised amount, future end date) live in the domain
             campaign.Update(titleAr,
@@ -84,7 +104,8 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
                             requestDTO.Currency,
                             requestDTO.EndDate,
                             category.Id,
-                            utcNow);
+                            utcNow,
+                            userService.GetCurrentUserService());
 
             //. a row version race between the check above and the save is reported as the same conflict
             try
@@ -95,6 +116,8 @@ namespace DonationHub.Application.Features.Campaign.UpdateCampaign
             {
                 return Result.Failure<CampaignResponseDTO>(CampaignErrorMessages.ConcurrencyConflict);
             }
+            //. remove the old data to list new data after first request for it
+            await campaignCacheInvalidator.InvalidateCampaignAsync(campaign.Id, campaign.OwnerId, cancellationToken);
 
             return Result.Success<CampaignResponseDTO>(
                 CampaignResponseDTO.From(campaign, category).WithMetrics(utcNow));

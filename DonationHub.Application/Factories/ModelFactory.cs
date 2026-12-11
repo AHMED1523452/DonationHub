@@ -18,20 +18,23 @@ public sealed class ModelFactory(TimeProvider timeProvider) : IModelFactory
     }
 
     public Campaign CreateCampaign(string titleAr, string titleEn, string? descriptionAr, string? descriptionEn, string? bannerName,
-                decimal goalAmount, CurrencyValues currency, DateTime endDate, Guid categoryId)
+                                   decimal goalAmount, CurrencyValues currency, DateTime endDate, Guid categoryId,
+                                   Guid ownerId)
     {
         var now = timeProvider.GetUtcNow();
 
         //. the constructor validates the titles, goal amount, end date and category id
         return new Campaign(titleAr, titleEn, descriptionAr, descriptionEn, bannerName,
-                            goalAmount, currency, endDate, categoryId, now.UtcDateTime)
+                            goalAmount, currency, endDate, categoryId, now.UtcDateTime, ownerId)
         {
             CreatedAt = now,
             UpdatedAt = now
         };
     }
 
-    public Donation CreateDonation(decimal amount, CurrencyValues currency, Guid campaignId)
+    public Donation CreateDonation(decimal amount,
+                                   CurrencyValues currency,
+                                   Guid campaignId)
     {
         var now = timeProvider.GetUtcNow();
 
