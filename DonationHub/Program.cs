@@ -14,10 +14,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Asp.Versioning;
 using Asp.Versioning.ApiExplorer;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -67,12 +65,15 @@ var corsSettings = builder.Configuration
     .Get<CorsOptions>()
     ?? throw new InvalidOperationException("The Cors configuration section is required.");
 
+//. Registering the CORS settings to the DI container with the validations (validation on startup for the project )
+//. any invalid configuration will throw an exception and the application will not start
 builder.Services.AddOptions<CorsOptions>()
     .Bind(builder.Configuration.GetSection(CorsOptions.SectionName))
     .Validate(settings => settings.IsValid(), //. checking if the cors settings are valid or not
               "CORS must define unique HTTP(S) origins and explicit methods and headers; wildcard values are not allowed.")
     .ValidateOnStart();
 
+//. Binding the CORS settings to the policy name section 
 builder.Services.AddCors(options => options.AddPolicy(CorsOptions.PolicyName, policy =>
     policy.WithOrigins(corsSettings.AllowedOrigins)
           .WithMethods(corsSettings.AllowedMethods)
@@ -125,11 +126,13 @@ builder.Services.AddApiVersioning(options =>
 
 const string AuthRateLimitPolicy = "auth";
 const string DonationRateLimitPolicy = "donations";
+
 var rateLimitingSettings = builder.Configuration
     .GetSection(RateLimitingOptions.SectionName)
     .Get<RateLimitingOptions>()
     ?? throw new InvalidOperationException("The RateLimiting configuration section is required.");
 
+//. Registering the Rate Limiting settings to the DI container with the validations (validation on startup for the project ) 
 builder.Services.AddOptions<RateLimitingOptions>()
     .Bind(builder.Configuration.GetSection(RateLimitingOptions.SectionName))
     .Validate(settings => settings.IsValid(),
@@ -148,7 +151,8 @@ builder.Services.AddRateLimiter(options =>
         {
             Status = StatusCodes.Status429TooManyRequests,
             Title = "Too many requests",
-            Detail = "The request limit has been reached. Try again later."
+            Detail = "The request limit has been reached. Try again later.",
+            Extensions = { ["code"] = "Common.RateLimited" }
         }, cancellationToken);
     };
 
@@ -302,8 +306,9 @@ app.UseRouting();
 app.UseRequestLocalization(options);
 app.UseCors(CorsOptions.PolicyName);
 
+//. Authentication first or before the rate limiter to ensure that the user is authenticated before applying rate limiting rules.
 app.UseAuthentication();
-app.UseRateLimiter();
+app.UseRateLimiter(); //. The rate limiter middleware should be placed after authentication and before authorization to ensure that requests are properly authenticated before applying rate limiting rules.
 app.UseAuthorization();
 
 app.MapControllers();

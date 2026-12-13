@@ -31,6 +31,8 @@ namespace DonationHub.Controllers
         }
 
         [HttpGet]
+        [ApiVersion("2.0")]
+        [ApiVersion("1.0")]
         [ProducesResponseType(typeof(PaginatedResult<DonationResponseDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
